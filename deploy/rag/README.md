@@ -104,8 +104,8 @@ python -m tests.rag_eval --live-service
    | `RAG_DATABASE_URL` | Supabase Session pooler URI with `sslmode=require` |
    | `RAG_READ_TOKEN` | Random retrieval token |
    | `RAG_INDEX_TOKEN` | Different random indexing token |
-   | `RAG_EMBEDDER` | `openai` |
-   | `OPENAI_API_KEY` | OpenAI API key with access to embeddings |
+   | `RAG_EMBEDDER` | `gemini` |
+   | `GEMINI_API_KEY` | Gemini Developer API key with access to embeddings |
 
 4. In the disposable repository, open **Settings → Secrets and variables → Actions**.
    Create these repository variables and secrets.
@@ -116,19 +116,19 @@ python -m tests.rag_eval --live-service
    | Variable | `REVIEWPILOT_RAG_URL` | Render service root, `https://<service>.onrender.com` |
    | Secret | `REVIEWPILOT_RAG_API_TOKEN` | Render `RAG_READ_TOKEN` value |
    | Secret | `RAG_INDEX_TOKEN` | Render `RAG_INDEX_TOKEN` value |
-   | Secret | `OPENAI_API_KEY` | OpenAI API key with access to `gpt-4o-mini` |
+   | Secret | `GEMINI_API_KEY` | Gemini Developer API key with access to `gemini-3.5-flash-lite` |
 
 5. Under **Actions**, run **ReviewPilot Render evaluation** on the default branch.
    It verifies health and a `401` response without a retrieval credential, indexes the
    committed fixture corpus, and runs the Action's Python entry point with real HTTPS
-   and `gpt-4o-mini` at temperature 0. The workflow uses fixture PR inputs and captures
+   and `gemini-3.5-flash-lite` at temperature 0. The workflow uses fixture PR inputs and captures
    comments in the job summary. It does not post to GitHub PRs.
 
-Indexing and retrieval both use `text-embedding-3-small` at 768 dimensions. The
+Indexing and retrieval both use `gemini-embedding-001` at 768 dimensions. The
 database tags vectors with the embedder identity, re-embeds a changed model's snapshot,
 and searches only rows for the configured repository and embedder. Fixture indexing
-replaces the snapshot only for the disposable repository ID. Review and embedding calls
-can incur OpenAI API charges. The job summary reports eight reviews, with retrieval hits,
+replaces the snapshot only for the disposable repository ID. Confirm free-tier quotas
+for both models in Google AI Studio. The job summary reports eight reviews, with retrieval hits,
 citation correctness, unexpected findings, and latency. Inspect any unexpected comments
 and check both cited fixtures against the committed Markdown and JSON sources.
 

@@ -3,7 +3,7 @@ import json
 import os
 import subprocess
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
@@ -13,7 +13,7 @@ from reviewpilot.rag.client import retrieve_guidance, service_url
 from reviewpilot.rag.index import snapshot_from_git
 from reviewpilot.rag.ingest import index_items
 from reviewpilot.rag.models import Match, Snapshot
-from reviewpilot.rag.service import OpenAIEmbedder, create_app
+from reviewpilot.rag.service import GeminiEmbedder, OpenAIEmbedder, VertexEmbedder, create_app
 from reviewpilot.rag.store import DIMENSIONS, FixtureEmbedder, PostgresStore
 from reviewpilot.review.llm_reviewer import LLMReviewer
 from reviewpilot.review.models import GuidanceIssue, GuidanceReviewResponse, PRReviewResponse
@@ -139,6 +139,27 @@ def test_openai_embedding_uses_pgvector_dimensions_for_documents_and_queries(mon
         {"model": "text-embedding-3-small", "dimensions": DIMENSIONS, "input": text}
         for text in ("document", "query")
     ]
+
+
+def test_gemini_uses_distinct_index_and_retrieval_task_types(monkeypatch):
+    genai = pytest.importorskip("google.genai")
+
+    embed_content = MagicMock(return_value=SimpleNamespace(
+        embeddings=[SimpleNamespace(values=[0.5] * DIMENSIONS)],
+    ))
+    client = MagicMock(return_value=SimpleNamespace(
+        models=SimpleNamespace(embed_content=embed_content),
+    ))
+    monkeypatch.setattr(genai, "Client", client)
+    embedder = GeminiEmbedder("fixture-key")
+
+    assert client.call_args.kwargs["vertexai"] is False
+    assert embedder.name != VertexEmbedder.name
+    assert len(embedder.embed("document")) == DIMENSIONS
+    assert len(embedder.embed("query", query=True)) == DIMENSIONS
+    configs = [call.kwargs["config"] for call in embed_content.call_args_list]
+    assert [config.task_type for config in configs] == ["RETRIEVAL_DOCUMENT", "RETRIEVAL_QUERY"]
+    assert all(config.output_dimensionality == DIMENSIONS for config in configs)
 
 
 @pytest.mark.parametrize(("code", "logged"), [

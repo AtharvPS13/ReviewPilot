@@ -49,7 +49,8 @@ jobs:
         shell: bash
         env:
           REVIEWPILOT_RAG_API_TOKEN: ${{ secrets.REVIEWPILOT_RAG_API_TOKEN }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          REVIEWPILOT_EVAL_GEMINI_MODEL: gemini-3.5-flash-lite
         run: python -m tests.rag_eval --live-service --real-model --details | tee rag-evaluation.txt
       - name: Write fixture results to the job summary
         if: ${{ always() }}

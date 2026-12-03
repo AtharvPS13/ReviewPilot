@@ -20,7 +20,7 @@ from wsgiref.simple_server import make_server
 import httpx
 
 import reviewpilot.main as action
-from reviewpilot.config import ReviewPilotConfig
+from reviewpilot.config import LLMConfig, ReviewPilotConfig
 from reviewpilot.rag.client import retrieve_guidance
 from reviewpilot.rag.service import create_app
 from reviewpilot.rag.store import FixtureEmbedder, PostgresStore
@@ -52,6 +52,13 @@ def synthetic_review(*, messages, response_model, **settings):
     return GuidanceReviewResponse(summary="Fixture", risk_level="low", issues=issues)
 
 
+def reviewer_config():
+    if model := os.environ.get("REVIEWPILOT_EVAL_GEMINI_MODEL"):
+        return LLMConfig(provider="gemini", model=model, api_key_env="GEMINI_API_KEY",
+                         temperature=0.0)
+    return LLMConfig(temperature=0.0)
+
+
 def run_case(case, enabled, *, repo, dry_transport, real_model):
     file = case["path"]
     diff = f"diff --git a/{file} b/{file}\n" + "".join(difflib.unified_diff(
@@ -61,7 +68,7 @@ def run_case(case, enabled, *, repo, dry_transport, real_model):
     github.get_pr_diff.return_value = diff
     github.get_pr_files_content.return_value = {file: case["new"]}
     github.get_pr.return_value = SimpleNamespace(title=case["name"], body="")
-    config = ReviewPilotConfig(sandbox={"enabled": False}, llm={"temperature": 0.0})
+    config = ReviewPilotConfig(sandbox={"enabled": False}, llm=reviewer_config())
     retrieval_ms = None
     locators = []
     expected_citations = set()
@@ -208,8 +215,9 @@ def main():
     parser.add_argument("--real-model", action="store_true")
     parser.add_argument("--details", action="store_true", help="print results for each fixture")
     options = parser.parse_args()
-    if options.real_model and not os.environ.get("OPENAI_API_KEY"):
-        parser.error("--real-model requires OPENAI_API_KEY")
+    llm = reviewer_config()
+    if options.real_model and not os.environ.get(llm.api_key_env):
+        parser.error(f"--real-model requires {llm.api_key_env}")
     if options.postgres and not os.environ.get("REVIEWPILOT_TEST_PG_DSN"):
         parser.error("--postgres requires REVIEWPILOT_TEST_PG_DSN")
     if not options.real_model:
@@ -223,7 +231,7 @@ def main():
         service_label = "configured HTTP service"
     print(json.dumps({
         "service": service_label,
-        "review_model": "gpt-4o-mini" if options.real_model else "synthetic fixture model",
+        "review_model": llm.model if options.real_model else "synthetic fixture model",
         "github": "mocked",
     }))
     if options.loopback:

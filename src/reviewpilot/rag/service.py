@@ -20,7 +20,38 @@ logger = logging.getLogger(__name__)
 MAX_BODY = 512 * 1024
 
 
-class VertexEmbedder:
+class GeminiEmbedder:
+    model = "gemini-embedding-001"
+    name = f"gemini:{model}:{DIMENSIONS}"
+
+    def __init__(self, api_key: str):
+        from google import genai
+        from google.genai import types
+
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY must be configured")
+        self.client = genai.Client(
+            vertexai=False, api_key=api_key,
+            http_options=types.HttpOptions(api_version="v1beta", timeout=5000),
+        )
+
+    def embed(self, text: str, *, query: bool = False) -> list[float]:
+        from google.genai import types
+
+        result = self.client.models.embed_content(
+            model=self.model,
+            contents=text,
+            config=types.EmbedContentConfig(
+                task_type="RETRIEVAL_QUERY" if query else "RETRIEVAL_DOCUMENT",
+                output_dimensionality=DIMENSIONS,
+            ),
+        )
+        if not result.embeddings or not result.embeddings[0].values:
+            raise ValueError("Gemini returned no embedding")
+        return result.embeddings[0].values
+
+
+class VertexEmbedder(GeminiEmbedder):
     name = "gemini-embedding-001:768"
 
     def __init__(self, project: str, location: str):
@@ -31,21 +62,6 @@ class VertexEmbedder:
             vertexai=True, project=project, location=location,
             http_options=types.HttpOptions(api_version="v1", timeout=5000),
         )
-
-    def embed(self, text: str, *, query: bool = False) -> list[float]:
-        from google.genai import types
-
-        result = self.client.models.embed_content(
-            model="gemini-embedding-001",
-            contents=text,
-            config=types.EmbedContentConfig(
-                task_type="RETRIEVAL_QUERY" if query else "RETRIEVAL_DOCUMENT",
-                output_dimensionality=DIMENSIONS,
-            ),
-        )
-        if not result.embeddings or not result.embeddings[0].values:
-            raise ValueError("Vertex AI returned no embedding")
-        return result.embeddings[0].values
 
 
 class OpenAIEmbedder:
@@ -185,6 +201,8 @@ def app_from_env():
         )
     elif flavor == "openai":
         embedder = OpenAIEmbedder(os.environ["OPENAI_API_KEY"])
+    elif flavor == "gemini":
+        embedder = GeminiEmbedder(os.environ["GEMINI_API_KEY"])
     else:
         raise ValueError("Unknown embedding backend")
     application = create_app(
