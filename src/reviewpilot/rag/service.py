@@ -212,7 +212,20 @@ def app_from_env():
     try:
         store.initialize()
     except psycopg.Error as exc:
-        raise RuntimeError(f"Database initialization failed ({type(exc).__name__}).") from None
+        detail = str(exc).lower()
+        if "password authentication failed" in detail:
+            reason = "password authentication failed"
+        elif "tenant or user not found" in detail:
+            reason = "pooler tenant or user not found"
+        elif "timeout" in detail or "timed out" in detail:
+            reason = "connection or query timed out"
+        elif "could not translate host name" in detail:
+            reason = "database hostname could not be resolved"
+        elif "connection refused" in detail:
+            reason = "database connection refused"
+        else:
+            reason = type(exc).__name__
+        raise RuntimeError(f"Database initialization failed ({reason}).") from None
     return application
 
 
