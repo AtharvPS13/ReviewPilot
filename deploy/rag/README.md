@@ -121,7 +121,7 @@ python -m tests.rag_eval --live-service
 5. Under **Actions**, run **ReviewPilot Render evaluation** on the default branch.
    It verifies health and a `401` response without a retrieval credential, indexes the
    committed fixture corpus, and runs the Action's Python entry point with real HTTPS
-   and `gemini-3.5-flash-lite` at temperature 0. The workflow uses fixture PR inputs and captures
+   and `gemini-3.5-flash-lite` with its default sampling settings. The workflow uses fixture PR inputs and captures
    comments in the job summary. It does not post to GitHub PRs.
 
 Indexing and retrieval both use `gemini-embedding-001` at 768 dimensions. The

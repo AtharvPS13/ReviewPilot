@@ -20,7 +20,9 @@ class LLMConfig(BaseModel):
     provider: str = Field(default="openai", description="LLM provider: openai, anthropic, ollama, gemini")
     model: str = Field(default="gpt-4o-mini", description="Model name")
     api_key_env: str = Field(default="OPENAI_API_KEY", description="Environment variable name for API key")
-    temperature: float = Field(default=0.1, description="Sampling temperature (lower = more deterministic)")
+    temperature: float | None = Field(
+        default=0.1, description="Sampling temperature, or null to use the model default"
+    )
     max_tokens: int = Field(default=4096, description="Max tokens in LLM response")
 
 

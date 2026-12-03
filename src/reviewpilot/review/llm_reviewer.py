@@ -147,13 +147,16 @@ class LLMReviewer:
         try:
             # Use instructor for structured output with automatic retry
             client = instructor.from_litellm(litellm.acompletion)
+            sampling = {}
+            if self.config.temperature is not None:
+                sampling["temperature"] = self.config.temperature
             response = await client.create(
                 model=model,
                 messages=messages,
                 response_model=response_model,
-                temperature=self.config.temperature,
                 max_tokens=self.config.max_tokens,
                 max_retries=2,  # Retry up to 2 times on schema validation failure
+                **sampling,
             )
             if guidance:
                 return validate_guidance(response, guidance, repo_id)

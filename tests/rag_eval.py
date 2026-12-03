@@ -55,7 +55,7 @@ def synthetic_review(*, messages, response_model, **settings):
 def reviewer_config():
     if model := os.environ.get("REVIEWPILOT_EVAL_GEMINI_MODEL"):
         return LLMConfig(provider="gemini", model=model, api_key_env="GEMINI_API_KEY",
-                         temperature=0.0)
+                         temperature=None)
     return LLMConfig(temperature=0.0)
 
 
